@@ -6592,6 +6592,10 @@ CHARS = [
      "tint": "#3b57d4"},
     {"slot": "parts_bing", "repo": "bing-mascot", "name": "빙",
      "tint": "#f5c96a"},
+    # look — 그림이 같은 캐릭터끼리 같은 낱말을 적는다 (안 적으면 이름이 곧 look).
+    # 이름은 달라도 얼굴이 같으니, 수박게임이 이걸 보고 한 판에 하나만 넣는다.
+    {"slot": "parts_geumgyo", "repo": "geumgyo-mascot", "name": "금교",
+     "tint": "#f2a7c5", "look": "도로롱"},
     # 소스로 도는 내 도로롱 — 자리는 선물본 쪽 그림을 빌려 쓴다
     {"slot": "parts_dororong", "repo": "dororong-mascot", "name": "도로롱",
      "tint": "#f2a7c5", "gift": False},
@@ -53734,6 +53738,7 @@ class Mascot:
     ROOM_SEATS = tuple(c["slot"] for c in CHARS)
     ROOM_TINT = dict((c["slot"], c["tint"]) for c in CHARS)
     ROOM_NAME = dict((c["slot"], c["name"]) for c in CHARS)
+    ROOM_LOOK = dict((c["slot"], c.get("look") or c["name"]) for c in CHARS)
     # 쪽지 받는 사람 목록 — 선물 캐릭터에 더해 **에나(내 도로롱)**도
     # 들어간다. 버그 제보·건의를 쪽지로 받는 창구다 (요청). 에나가 맨 앞.
     NOTE_ALL = tuple(c["slot"] for c in CHARS
@@ -53752,7 +53757,7 @@ class Mascot:
                "parts_dog": -.22, "parts_ginggyu": -.04, "parts_lax": -.08,
                "parts_hambugi": -.06, "parts_saga": -.30, "parts_junsa": -.38,
                "parts_quincy": -.28, "parts_gippo": -.62, "parts_dororong": -.10,
-               "parts_dororong_gift": -.06}
+               "parts_dororong_gift": -.06, "parts_geumgyo": -.06}
 
     def _room_on(self):
         return bool(self.us.get("room_on")) and bool(ROOM_URL) and bool(ROOM_KEY)
@@ -57163,14 +57168,15 @@ class Mascot:
         """내 캐릭터의 스페셜 컵케이크 — 파일이 있어야 나온다.
 
         기뽀 사용자가 캐릭터마다 하나씩 그려 준 그림. 이름은 그림(art)
-        기준이라 선물 도로롱(사탄)도 도로롱 컵케이크가 나온다.
+        기준이라 선물 도로롱(사탄)도, 그림이 같은 금교도 도로롱 컵케이크가
+        나온다.
         """
         art = self.ROOM_ART.get(self.char)
         art = art[1] if isinstance(art, (tuple, list)) else (art or self.char)
         short = str(art)
         if short.startswith("parts_"):
             short = short[6:]
-        if short == "dororong_gift":
+        if short in ("dororong_gift", "geumgyo"):
             short = "dororong"
         name = "cup_" + short
         p = os.path.join(self.dir, "snacks_special", name + ".png")
@@ -58218,7 +58224,8 @@ class Mascot:
 
     CROWN_FIT = {"parts_peugo": (0.0, -0.25),
                  "parts_dororong": (-0.22, -0.10),
-                 "parts_dororong_gift": (-0.22, -0.10)}
+                 "parts_dororong_gift": (-0.22, -0.10),
+                 "parts_geumgyo": (-0.22, -0.10)}
 
     def _room_hat_img(self, hh):
         """방 카드용 왕관 — 높이 hh 로 줄인 것 (캐시). 기울이지 않는다."""
@@ -63370,14 +63377,15 @@ class Mascot:
     def _wg_faces(self):
         """얼굴 열넷 — 등록표 순서의 친구들 + 마지막은 항상 내 캐릭터.
 
-        내 캐릭터와 **이름이 같은** 자리(선물본 도로롱 등)는 빼야 같은
-        얼굴이 두 단계에 나오지 않는다. 사람이 모자라면 그만큼 짧아진다.
+        내 캐릭터와 **생김새(look)가 같은** 자리(선물본 도로롱·금교 등)는
+        빼야 같은 얼굴이 두 단계에 나오지 않는다. 이름으로 거르면 이름만
+        다른 금교가 새어 들어온다. 사람이 모자라면 그만큼 짧아진다.
         """
-        mine = str(self.ROOM_NAME.get(self.char) or "")
+        mine = str(self.ROOM_LOOK.get(self.char) or "")
         seen = {mine}
         rest = []
         for s2 in self.ROOM_ALL:
-            nm = str(self.ROOM_NAME.get(s2) or "")
+            nm = str(self.ROOM_LOOK.get(s2) or "")
             if nm in seen:
                 continue
             seen.add(nm)
